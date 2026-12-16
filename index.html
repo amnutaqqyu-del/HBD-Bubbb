@@ -189,6 +189,90 @@ footer {
   font-size: 12px;
 }
 
+
+/* ALBUM KENANGAN BUBUBB */
+.memories {
+  background: rgba(255,255,255,.78);
+  border: 1px solid white;
+  border-radius: 25px;
+  padding: 28px 18px;
+  margin: 30px 0;
+  box-shadow: 0 10px 30px #c95c871c;
+}
+.memories h2 { color: #d63384; }
+.memories-intro { margin-bottom: 20px; }
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.polaroid {
+  min-width: 0;
+  background: white;
+  padding: 9px 9px 15px;
+  border-radius: 5px;
+  box-shadow: 0 5px 15px #d98ca866;
+  transform: rotate(-1.5deg);
+  transition: transform .25s;
+}
+.polaroid:nth-child(even) { transform: rotate(1.5deg); }
+.polaroid:hover { transform: rotate(0) scale(1.025); }
+.polaroid img {
+  display: block;
+  width: 100%;
+  height: 155px;
+  object-fit: cover;
+  cursor: pointer;
+}
+.polaroid span {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #a33c67;
+  overflow-wrap: anywhere;
+}
+.memory-modal {
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  background: rgba(35,10,25,.96);
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 18px;
+  color: white;
+}
+.memory-modal.show { display: flex; }
+.memory-modal img {
+  max-width: 92%;
+  max-height: 62vh;
+  object-fit: contain;
+  border: 7px solid white;
+  border-radius: 8px;
+}
+.memory-modal .close-slide {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  margin: 0;
+  padding: 9px 15px;
+}
+#slideCaption { color: white; margin: 12px 0 4px; }
+.slide-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#slideNumber { font-size: 12px; min-width: 45px; }
+@media (min-width: 560px) {
+  .photo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .polaroid img { height: 180px; }
+}
+
 </style>
 </head>
 
@@ -359,6 +443,28 @@ footer {
 
   </section>
 
+
+  <!-- ALBUM KENANGAN: upload foto ke folder foto di GitHub -->
+  <section class="memories" id="our-memories">
+    <h2>Our Memories 💗</h2>
+    <p class="memories-intro">Every picture has a story, and every story has you.</p>
+    <div class="photo-grid" id="photoGrid"></div>
+    <button onclick="startSlideshow(0)">Lihat Kenangan Kita 💕</button>
+    <p style="margin-top:18px">A thousand memories, one special person. ❤️</p>
+  </section>
+
+  <!-- SLIDESHOW FOTO -->
+  <div class="memory-modal" id="memoryModal" aria-label="Album foto">
+    <button class="close-slide" onclick="closeSlideshow()" aria-label="Tutup">✕</button>
+    <img id="bigMemory" src="" alt="Kenangan kita">
+    <p id="slideCaption"></p>
+    <div class="slide-controls">
+      <button onclick="changeSlide(-1)">❮ Previous</button>
+      <span id="slideNumber"></span>
+      <button onclick="changeSlide(1)">Next ❯</button>
+    </div>
+  </div>
+
   <footer>
     Made with endless love ❤️
     <br>
@@ -438,6 +544,80 @@ function surprise() {
     block:"center"
   });
 }
+
+
+// DAFTAR FOTO KENANGAN
+// Upload foto ke folder "foto", lalu tambahkan baris di bawah ini.
+// Contoh: { foto: "foto/foto7.jpg", caption: "Kenangan indah kita 💗" },
+const memories = [
+  { foto: "foto/IMG2_20251216_091844.jpg.jpeg", caption: "My Favorite Person ❤️" },
+  { foto: "foto/IMG4-20260216-WA0039.jpg.jpeg", caption: "Beautiful Moments 💕" },
+  { foto: "foto/IMG5-20260429-WA0173.jpg.jpeg", caption: "Forever With You 🌷" },
+  { foto: "foto/IMG6-20260503-WA0033.jpg.jpeg", caption: "My Happiness 🥰" },
+  { foto: "foto/IMG7-20260513-WA0074.jpg.jpeg", caption: "Sweet Memories 💗" },
+  { foto: "foto/IMG8-20260513-WA0119.jpg.jpeg", caption: "Together Is Better 💞" },
+  { foto: "foto/IMG9-20260713-WA0025.jpg.jpeg", caption: "A Day To Remember 🌸" }
+];
+
+let currentSlide = 0;
+
+// Buat album foto secara otomatis
+const photoGrid = document.getElementById("photoGrid");
+
+memories.forEach((item, index) => {
+  const card = document.createElement("div");
+  card.className = "polaroid";
+
+  const img = document.createElement("img");
+  img.src = item.foto;
+  img.alt = item.caption;
+  img.loading = "lazy";
+  img.onerror = () => {
+    img.alt = "Foto belum ditemukan: " + item.foto;
+    img.style.opacity = ".25";
+    img.title = "Periksa nama dan lokasi file foto: " + item.foto;
+  };
+  img.onclick = () => startSlideshow(index);
+
+  const caption = document.createElement("span");
+  caption.textContent = item.caption;
+
+  card.appendChild(img);
+  card.appendChild(caption);
+  photoGrid.appendChild(card);
+});
+
+// Slideshow foto
+function startSlideshow(index = 0) {
+  if (!memories.length) return;
+  currentSlide = index;
+  showSlide();
+  document.getElementById("memoryModal").classList.add("show");
+}
+
+function showSlide() {
+  const item = memories[currentSlide];
+  document.getElementById("bigMemory").src = item.foto;
+  document.getElementById("bigMemory").alt = item.caption;
+  document.getElementById("slideCaption").textContent = item.caption;
+  document.getElementById("slideNumber").textContent =
+    (currentSlide + 1) + " / " + memories.length;
+}
+
+function changeSlide(direction) {
+  currentSlide = (currentSlide + direction + memories.length) % memories.length;
+  showSlide();
+}
+
+function closeSlideshow() {
+  document.getElementById("memoryModal").classList.remove("show");
+}
+
+// Tutup slideshow dengan tombol Escape
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeSlideshow();
+});
+
 
 // Hati kecil yang muncul otomatis
 setInterval(()=>{
